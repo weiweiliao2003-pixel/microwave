@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>超商微波時間換算器</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-light: #334155;
+    --accent: #f59e0b;
+    --accent-hover: #d97706;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --success: #10b981;
+    --danger: #ef4444;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .container {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  header {
+    text-align: center;
+    padding: 8px 0;
+  }
+  header h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--accent);
+  }
+  header p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+  .card {
+    background-color: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  }
+  .watt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .watt-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .watt-sub {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+  .watt-input-group {
+    display: flex;
+    align-items: center;
+    background: var(--bg);
+    border: 1px solid var(--card-light);
+    border-radius: 10px;
+    padding: 4px 10px;
+  }
+  .watt-input-group input {
+    width: 64px;
+    background: transparent;
+    border: none;
+    color: var(--accent);
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-align: right;
+    outline: none;
+  }
+  .watt-input-group span {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-left: 4px;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn.active {
+    background: var(--card-light);
+    color: var(--text);
+  }
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .key-btn {
+    background: var(--bg);
+    border: 1px solid var(--card-light);
+    border-radius: 12px;
+    padding: 12px 6px;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .key-btn:active {
+    transform: scale(0.96);
+  }
+  .key-btn.selected {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: var(--accent);
+  }
+  .key-btn.zero-btn {
+    grid-column: span 3;
+    flex-direction: row;
+    gap: 10px;
+    padding: 10px;
+  }
+  .key-num {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .key-sec {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .key-btn.zero-btn .key-sec {
+    margin-top: 0;
+  }
+  .custom-panel {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .custom-panel.active {
+    display: flex;
+  }
+  .keypad-panel {
+    display: block;
+  }
+  .keypad-panel.hidden {
+    display: none;
+  }
+  .custom-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg);
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--card-light);
+  }
+  .custom-row label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .custom-inputs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .custom-inputs input {
+    width: 56px;
+    background: var(--card);
+    border: 1px solid var(--card-light);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: center;
+    padding: 4px;
+    outline: none;
+  }
+  .result-card {
+    background: linear-gradient(145deg, #1e293b, #0f172a);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    text-align: center;
+  }
+  .result-title {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  .result-time {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--accent);
+    margin: 6px 0;
+    letter-spacing: 1px;
+  }
+  .result-detail {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+  .timer-controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn:active {
+    opacity: 0.8;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #0f172a;
+    flex: 2;
+  }
+  .btn-primary.running {
+    background: var(--danger);
+    color: #fff;
+  }
+  .btn-secondary {
+    background: var(--card-light);
+    color: var(--text);
+    flex: 1;
+  }
+  .tip {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚡ 超商微波時間換算器</h1>
+    <p>商用 1450W ➔ 家用微波爐秒數換算</p>
+  </header>
+
+  <div class="card">
+    <div class="watt-row">
+      <div>
+        <div class="watt-label">我家微波爐瓦數</div>
+        <div class="watt-sub">自動記憶設定值</div>
+      </div>
+      <div class="watt-input-group">
+        <input type="number" id="homeWatt" value="850" min="300" max="2000" step="10">
+        <span>W</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabKey" onclick="switchMode('key')">超商按鍵 (1~0)</button>
+      <button class="tab-btn" id="tabCustom" onclick="switchMode('custom')">自訂包裝時間</button>
+    </div>
+
+    <div class="keypad-panel" id="keypadPanel">
+      <div class="keypad" id="keypadGrid"></div>
+    </div>
+
+    <div class="custom-panel" id="customPanel">
+      <div class="custom-row">
+        <label>包裝標示瓦數</label>
+        <div class="custom-inputs">
+          <input type="number" id="pkgWatt" value="1450" step="50">
+          <span>W</span>
+        </div>
+      </div>
+      <div class="custom-row">
+        <label>包裝標示時間</label>
+        <div class="custom-inputs">
+          <input type="number" id="pkgMin" value="1" min="0" max="30">
+          <span>分</span>
+          <input type="number" id="pkgSec" value="30" min="0" max="59">
+          <span>秒</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card result-card">
+    <div class="result-title" id="resultLabel">建議加熱時間</div>
+    <div class="result-time" id="displayTime">02:34</div>
+    <div class="result-detail" id="resultDetail">總計 154 秒（區間 148~159 秒）</div>
+    <div class="timer-controls">
+      <button class="btn btn-primary" id="startBtn" onclick="toggleTimer()">開始倒數</button>
+      <button class="btn btn-secondary" onclick="resetTimer()">重設</button>
+    </div>
+  </div>
+
+  <div class="tip">
+    💡 湯麵或大份量便當建議取區間上限；加熱前記得確認包裝是否需撕開一角透氣。
+  </div>
+</div>
+
+<script>
+  const STORE_KEYS = [
+    { key: '1', sec: 10, label: '10秒' },
+    { key: '2', sec: 20, label: '20秒' },
+    { key: '3', sec: 30, label: '30秒' },
+    { key: '4', sec: 40, label: '40秒' },
+    { key: '5', sec: 50, label: '50秒' },
+    { key: '6', sec: 60, label: '1分00秒' },
+    { key: '7', sec: 75, label: '1分15秒' },
+    { key: '8', sec: 90, label: '1分30秒' },
+    { key: '9', sec: 120, label: '2分00秒' },
+    { key: '0', sec: 150, label: '2分30秒' }
+  ];
+
+  let currentMode = 'key';
+  let selectedKey = '8';
+  let targetSeconds = 154;
+  let remainingSeconds = 154;
+  let timerInterval = null;
+  let isRunning = false;
+
+  const homeWattInput = document.getElementById('homeWatt');
+  const savedWatt = localStorage.getItem('homeMicrowaveWatt');
+  if (savedWatt) {
+    homeWattInput.value = savedWatt;
+  }
+
+  function initKeypad() {
+    const grid = document.getElementById('keypadGrid');
+    grid.innerHTML = '';
+    STORE_KEYS.forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = 'key-btn' + (item.key === selectedKey ? ' selected' : '') + (item.key === '0' ? ' zero-btn' : '');
+      btn.innerHTML = `<span class="key-num">${item.key}</span><span class="key-sec">${item.label}</span>`;
+      btn.onclick = () => selectKey(item.key);
+      grid.appendChild(btn);
+    });
+  }
+
+  function selectKey(k) {
+    selectedKey = k;
+    initKeypad();
+    calculate();
+  }
+
+  function switchMode(mode) {
+    currentMode = mode;
+    document.getElementById('tabKey').classList.toggle('active', mode === 'key');
+    document.getElementById('tabCustom').classList.toggle('active', mode === 'custom');
+    document.getElementById('keypadPanel').classList.toggle('hidden', mode !== 'key');
+    document.getElementById('customPanel').classList.toggle('active', mode === 'custom');
+    calculate();
+  }
+
+  function formatTime(totalSec) {
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function formatChineseTime(totalSec) {
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    if (m > 0 && s > 0) return `${m} 分 ${s} 秒`;
+    if (m > 0) return `${m} 分鐘`;
+    return `${s} 秒`;
+  }
+
+  function calculate() {
+    stopTimer();
+    const homeWatt = Math.max(100, parseInt(homeWattInput.value) || 850);
+    localStorage.setItem('homeMicrowaveWatt', homeWatt);
+
+    if (currentMode === 'key') {
+      const item = STORE_KEYS.find(k => k.key === selectedKey);
+      const baseSec = item.sec;
+      targetSeconds = Math.round(baseSec * (1450 / homeWatt));
+      const minSec = Math.round(baseSec * (1400 / homeWatt));
+      const maxSec = Math.round(baseSec * (1500 / homeWatt));
+
+      document.getElementById('resultLabel').textContent = `按鍵「${selectedKey}」➔ ${homeWatt}W 建議時間`;
+      document.getElementById('resultDetail').textContent = `約 ${formatChineseTime(targetSeconds)}（區間 ${minSec}~${maxSec} 秒）`;
+    } else {
+      const pkgWatt = Math.max(100, parseInt(document.getElementById('pkgWatt').value) || 1450);
+      const pkgMin = Math.max(0, parseInt(document.getElementById('pkgMin').value) || 0);
+      const pkgSec = Math.max(0, parseInt(document.getElementById('pkgSec').value) || 0);
+      const totalPkgSec = pkgMin * 60 + pkgSec;
+
+      targetSeconds = Math.round(totalPkgSec * (pkgWatt / homeWatt));
+      document.getElementById('resultLabel').textContent = `${pkgWatt}W ➔ ${homeWatt}W 建議時間`;
+      document.getElementById('resultDetail').textContent = `總計 ${targetSeconds} 秒（約 ${formatChineseTime(targetSeconds)}）`;
+    }
+
+    remainingSeconds = targetSeconds;
+    document.getElementById('displayTime').textContent = formatTime(remainingSeconds);
+  }
+
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.25, 0.5].forEach(delay => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 1800;
+        gain.gain.setValueAtTime(0.3, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + 0.18);
+      });
+    } catch (e) {}
+  }
+
+  function toggleTimer() {
+    if (isRunning) {
+      stopTimer();
+    } else {
+      if (remainingSeconds <= 0) remainingSeconds = targetSeconds;
+      isRunning = true;
+      const btn = document.getElementById('startBtn');
+      btn.textContent = '暫停';
+      btn.classList.add('running');
+      timerInterval = setInterval(() => {
+        remainingSeconds--;
+        document.getElementById('displayTime').textContent = formatTime(Math.max(0, remainingSeconds));
+        if (remainingSeconds <= 0) {
+          stopTimer();
+          beep();
+          document.getElementById('resultLabel').textContent = '🔔 微波完成！小心燙手';
+        }
+      }, 1000);
+    }
+  }
+
+  function stopTimer() {
+    isRunning = false;
+    clearInterval(timerInterval);
+    const btn = document.getElementById('startBtn');
+    btn.textContent = '開始倒數';
+    btn.classList.remove('running');
+  }
+
+  function resetTimer() {
+    calculate();
+  }
+
+  homeWattInput.addEventListener('input', calculate);
+  document.getElementById('pkgWatt').addEventListener('input', calculate);
+  document.getElementById('pkgMin').addEventListener('input', calculate);
+  document.getElementById('pkgSec').addEventListener('input', calculate);
+
+  initKeypad();
+  calculate();
+</script>
+</body>
+</html>
